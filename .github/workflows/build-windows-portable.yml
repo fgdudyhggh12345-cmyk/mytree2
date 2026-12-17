@@ -1,0 +1,46 @@
+name: Build Windows Portable EXE
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-portable:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install application dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build web application
+        run: bun run build
+
+      - name: Install Electron packaging dependencies
+        working-directory: electron
+        run: npm install --no-audit --no-fund
+
+      - name: Package Windows portable executable
+        working-directory: electron
+        run: npx electron-builder --config electron-builder.yml --win portable --x64
+
+      - name: Upload portable executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoxelTree-Portable-Windows-x64
+          path: release/VoxelTree-Portable.exe
+          if-no-files-found: error
+          retention-days: 14
